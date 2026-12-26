@@ -9,7 +9,7 @@ export function Footer() {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="space-y-0.5 text-center sm:text-left">
           <p className="font-normal text-foreground">
-            Shimana (সীমানা) v2.0 © {year} · Map guessing game for Bangladesh
+            Shimana (সীমানা) v3.0 © {year} · Map guessing game for Bangladesh
             & the world
           </p>
           <p className="text-[11px] text-muted-foreground">

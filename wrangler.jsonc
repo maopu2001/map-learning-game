@@ -1,0 +1,16 @@
+{
+  "name": "shimana",
+  "compatibility_date": "2026-12-26",
+  "assets": {
+    "directory": "./out",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "routes": [
+    {
+      "pattern": "shimana.maopu.com.bd",
+      "zone_name": "maopu.com.bd",
+      "custom_domain": true
+    }
+  ]
+}

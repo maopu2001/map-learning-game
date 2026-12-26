@@ -1,5 +1,5 @@
-const CACHE_NAME = 'shimana-v2';
-const DATA_CACHE_NAME = 'shimana-data-v2';
+const CACHE_NAME = 'shimana-v3';
+const DATA_CACHE_NAME = 'shimana-data-v3';
 
 const STATIC_ASSETS = [
   '/sw-manifest.json',
@@ -77,11 +77,22 @@ async function precacheAll() {
     }
 
     try {
-      const rscReq = new Request(route, { headers: { rsc: '1' } });
-      const rscRes = await fetch(rscReq);
-      if (rscRes.ok) {
-        await cache.put(rscReq, rscRes.clone());
-        await cache.put(route + '?_rsc', rscRes);
+      // Static export writes Flight payloads to /index.txt and /<route>.txt
+      const rscTxtUrl = route === '/' ? '/index.txt' : `${route}.txt`;
+      const rscTxtRes = await fetch(rscTxtUrl);
+      const rscTxtCt = rscTxtRes.headers.get('content-type') || '';
+      if (rscTxtRes.ok && !rscTxtCt.includes('text/html')) {
+        await cache.put(rscTxtUrl, rscTxtRes.clone());
+        await cache.put(rscTxtUrl + '?_rsc', rscTxtRes);
+      } else {
+        // Fallback for `next dev` where static `.txt` RSC payloads do not exist
+        const rscReq = new Request(route, { headers: { rsc: '1' } });
+        const rscRes = await fetch(rscReq);
+        const rscCt = rscRes.headers.get('content-type') || '';
+        if (rscRes.ok && rscCt.includes('text/x-component')) {
+          await cache.put(rscReq, rscRes.clone());
+          await cache.put(route + '?_rsc', rscRes);
+        }
       }
     } catch (_) {}
   }
@@ -218,7 +229,8 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          if (response && response.status === 200) {
+          const ct = response?.headers.get('content-type') || '';
+          if (response && response.status === 200 && !ct.includes('text/html')) {
             const clone = response.clone();
             caches.open(CACHE_NAME).then((cache) => {
               cache.put(request, clone.clone());
@@ -239,7 +251,8 @@ self.addEventListener('fetch', (event) => {
           const altMatch = await cache.match(url.pathname + '?_rsc', { ignoreSearch: true, ignoreVary: true });
           if (altMatch) return altMatch;
 
-          return cache.match(url.pathname, { ignoreSearch: true, ignoreVary: true });
+          const fallback = await cache.match(url.pathname, { ignoreSearch: true, ignoreVary: true });
+          return fallback || Response.error();
         })
     );
     return;
